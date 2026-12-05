@@ -57,7 +57,7 @@ for(const f of floorDefs){
  torus(r+.18,.17,new THREE.MeshBasicMaterial({color:f.color}),0,bottom+.28,0,tower);
  torus(r+.18,.17,new THREE.MeshBasicMaterial({color:f.color}),0,top-.28,0,tower);
  // Internal panoramic balcony and transparent guard ring.
- cylinder(r-.6,r-.6,.35,mats.floor,0,bottom+.48,0,tower);
+ const deck=new THREE.Mesh(new THREE.RingGeometry(2.9,r-.6,96),mats.floor);deck.rotation.x=-Math.PI/2;deck.position.y=bottom+.48;add(deck,tower);torus(2.9,.06,mats.cyan,0,bottom+.5,0,tower);
  cylinder(r-.18,r-.18,Math.max(1,f.height-.8),new THREE.MeshPhysicalMaterial({color:f.color,transparent:true,opacity:.045,side:THREE.DoubleSide,depthWrite:false}),0,bottom+f.height/2,0,tower,true);
  // Radial structural ribs remain visible through the glass.
  for(let i=0;i<16;i++){const a=i*Math.PI/8,x=Math.cos(a)*(r-.15),z=Math.sin(a)*(r-.15);cylinder(.18,.24,f.height-.4,mats.alloy,x,bottom+f.height/2,z,tower);}
@@ -66,9 +66,12 @@ for(const f of floorDefs){
  // Interior lighting.
  const light=new THREE.PointLight(f.color,70,r*2.4,1.8);light.position.set(0,bottom+f.height*.65,0);add(light,tower);
 }
-cylinder(9.8,11.5,4.6,mats.graphite,0,35.8,0,tower);
-torus(11.5,.26,mats.pink,0,38.1,0,tower);
-cylinder(9.3,9.3,6,mats.glassDark,0,49,0,tower,true);
+torus(12.9,.22,mats.pink,0,31.8,0,tower);
+torus(11.7,.22,mats.violet,0,39.0,0,tower);
+torus(12.3,.22,mats.cyan,0,46.6,0,tower);
+// Continuous transparent elevator shaft; annular floor decks leave its center open.
+cylinder(2.55,2.55,51,new THREE.MeshPhysicalMaterial({color:0x71eaff,transparent:true,opacity:.10,side:THREE.DoubleSide,depthWrite:false}),0,27.0,0,tower,true);
+for(const y of [8.5,23.9,32.9,39.9,46.9,52.5])torus(2.58,.07,mats.cyan,0,y,0,tower);
 for(let i=0;i<24;i++){const a=i*Math.PI/12,x=Math.cos(a)*9.15,z=Math.sin(a)*9.15;cylinder(.22,.34,49,mats.alloy,x,25.5,z,tower);}
 cylinder(10.2,10.2,1.1,mats.graphite,0,52.4,0,tower);
 cylinder(14.8,12.2,.85,mats.graphite,0,53.2,0,tower);
@@ -95,6 +98,11 @@ function arcade(y){const g=new THREE.Group();g.position.y=y;add(g,tower);for(let
 arcade(32.5);
 function chessFloor(y){const g=new THREE.Group();g.position.y=y;add(g,tower);box(8,.25,8,mats.graphite,0,.8,0,g);const board=box(5,.08,5,mats.alloy,0,1,0,g);for(let x=0;x<8;x++)for(let z=0;z<8;z++)box(.6,.04,.6,(x+z)%2?mats.violet:mats.white,(x-3.5)*.62,1.08,(z-3.5)*.62,g); }
 chessFloor(39.5);
+// Optional arcade exploration targets and a neon checkpoint track outside the Games pillar.
+const targets=[];
+for(let i=0;i<12;i++){const a=i*Math.PI/6,r=52+(i%3)*18,y=24+(i%4)*13;const g=new THREE.Group();g.position.set(Math.cos(a)*r,y,Math.sin(a)*r);add(g);const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(1.15,1),new THREE.MeshStandardMaterial({color:0x9aff55,emissive:0x4bff20,emissiveIntensity:1.4,metalness:.35,roughness:.22}));add(orb,g);const halo=new THREE.Mesh(new THREE.TorusGeometry(1.9,.09,10,48),mats.pink);halo.rotation.x=Math.PI/2;add(halo,g);targets.push({group:g,orb,active:true});}
+const trackPoints=[[48,17,-72],[82,28,-132],[126,39,-205],[185,52,-270]];
+trackPoints.forEach((p,i)=>{const hoop=new THREE.Mesh(new THREE.TorusGeometry(8-i*.5,.24,12,96),i%2?mats.violet:mats.cyan);hoop.position.set(p[0],p[1],p[2]);hoop.rotation.y=-.45;add(hoop);const beacon=new THREE.PointLight(i%2?0xb34cff:0x38edff,35,30);beacon.position.copy(hoop.position);add(beacon);});
 // Spacecraft: large ring-shaped craft with a central cockpit, pilot light and docking legs.
 const ship=new THREE.Group();add(ship);
 const shipRing=new THREE.Mesh(new THREE.TorusGeometry(4.5,.72,24,128),new THREE.MeshStandardMaterial({color:0x8793aa,metalness:.9,roughness:.19,emissive:0x38245f,emissiveIntensity:.55}));shipRing.rotation.x=Math.PI/2;add(shipRing,ship);
@@ -123,7 +131,7 @@ document.querySelector('#landing').onclick=()=>setLanding(!state.landing);
 document.querySelector('#dock').onclick=()=>{if(state.docked)startTransfer();else dock();};
 document.querySelector('#pulse').onclick=()=>firePulse();
 document.querySelector('#reset').onclick=()=>{if(state.docked){returnShip();}else{ship.position.set(0,82,85);state.speed=0;state.yaw=0;state.pitch=0;camera.position.set(0,88,102);camera.lookAt(ship.position);notify('Flight view reset');}};
-function firePulse(){if(state.inElevator||state.transferring)return;const beam=new THREE.Mesh(new THREE.SphereGeometry(.32,16,12),new THREE.MeshBasicMaterial({color:0xc9ff62}));beam.position.copy(ship.position);beam.position.y-=.4;add(beam);const dir=new THREE.Vector3(-Math.sin(state.yaw),Math.sin(state.pitch),-Math.cos(state.yaw));const start=performance.now();const tick=()=>{beam.position.addScaledVector(dir,2.5);if(performance.now()-start>900){scene.remove(beam);beam.geometry.dispose();beam.material.dispose();return;}requestAnimationFrame(tick);};tick();notify('Cosmic pulse fired · exploration only');}
+function firePulse(){if(state.inElevator||state.transferring)return;const dir=new THREE.Vector3(-Math.sin(state.yaw)*Math.cos(state.pitch),Math.sin(state.pitch),-Math.cos(state.yaw)*Math.cos(state.pitch)).normalize();const ray=new THREE.Raycaster(ship.position.clone(),dir,0,260);const hits=ray.intersectObjects(targets.filter(t=>t.active).map(t=>t.orb),false);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.035,.12,1,10),new THREE.MeshBasicMaterial({color:0xc9ff62,transparent:true,opacity:.9}));beam.position.copy(ship.position).addScaledVector(dir,2.5);beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);add(beam);const start=performance.now();const tick=()=>{beam.position.addScaledVector(dir,3.1);if(performance.now()-start>750){scene.remove(beam);beam.geometry.dispose();beam.material.dispose();return;}requestAnimationFrame(tick);};tick();if(hits.length){const target=targets.find(t=>t.orb===hits[0].object);if(target){target.active=false;target.group.visible=false;notify('Cosmic target tagged · harmless arcade score +100');setTimeout(()=>{target.group.visible=true;target.active=true;},4500);return;}}notify('Cosmic pulse fired · explore and aim at glowing targets');}
 addEventListener('keydown',e=>{if(e.code==='Escape'){modal.classList.remove('show');return;}if(['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','KeyL','KeyE','ControlLeft'].includes(e.code)){e.preventDefault();state.keys.add(e.code);}if(e.code==='KeyL'&&!e.repeat)setLanding(!state.landing);if(e.code==='KeyE'&&!e.repeat){if(state.docked)startTransfer();else dock();}if(e.code==='Space'&&!e.repeat)firePulse();});
 addEventListener('keyup',e=>state.keys.delete(e.code));
 renderer.domElement.addEventListener('pointerdown',e=>{if(e.button!==0||state.docked)return;state.mouse={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId);});
