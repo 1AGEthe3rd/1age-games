@@ -4,6 +4,18 @@ Status: architecture plan; isolated prototype branch only.
 Branch: `feature/games-pillar-prototype-20261205`
 Production status: not deployed, not merged, and not approved for publication.
 
+## Mandatory Homespace platform-to-pillar rule
+
+The existing app platforms in the actual 1AGE World Homespace become the rooftops / landing surfaces of their corresponding pillars. The current platforms are not replaced with a second set of rooftop platforms.
+
+- Preserve each existing app platform's position, rotation, scale, geometry, collision, identity, hologram, coin menu, approach point, and activation behavior.
+- Build the pillar downward from the underside of that existing platform.
+- Do not duplicate, move, resize, or overwrite the current platforms.
+- The current World scene contains six original app pavilions plus ten additional outer-orbit app platforms (16 app-platform instances). Cash, Quest and Exchange each have an instance in both rings; preserve both.
+- The orbital promenade, Room 001, Portland Soul District and other non-app destinations remain separate from app pillars.
+- Keep the original Earth-and-orbit Homespace arrival composition intact.
+- The pillar extension is implemented in the actual Godot World scene, not by replacing the Games browser prototype.
+
 ## Shared world architecture
 
 The Games pillar prototype is the visual and interaction reference for the next app redesigns. It does not replace the live app implementations or the original 1AGE World Homespace.
